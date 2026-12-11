@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phishing URL & Suspicious Link Analyzer</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: radial-gradient(circle at top, #13294b, #070b14 72%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .app { max-width: 960px; margin: 0 auto; }
+    .header {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #1e3a5f;
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0 0 5px; font-size: 21px; color: #38bdf8; }
+    .sub { margin: 0; font-size: 12.5px; color: #94a3b8; }
+
+    .scanner-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.35);
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    input {
+      flex: 1;
+      min-width: 210px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 13.5px;
+    }
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .btn-scan { background: #22c55e; color: #052e16; }
+    .btn-sample { background: #0284c7; color: #fff; }
+    .btn-clear { background: #475569; color: #fff; }
+
+    .result-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #0f172a;
+      border-left: 4px solid #38bdf8;
+      font-size: 13px;
+    }
+    .result-box.safe { border-left-color: #22c55e; }
+    .result-box.warn { border-left-color: #facc15; }
+    .result-box.high { border-left-color: #ef4444; }
+
+    .verdict { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    .safe .verdict { color: #4ade80; }
+    .warn .verdict { color: #facc15; }
+    .high .verdict { color: #f87171; }
+
+    .reasons { margin: 6px 0 0; padding-left: 18px; color: #cbd5e1; font-size: 12.5px; }
+    .reasons li { margin-bottom: 3px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .ds-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 15px;
+    }
+    .ds-card h2 { margin: 0 0 4px; font-size: 16px; color: #7dd3fc; }
+    .ds-desc { font-size: 12px; color: #94a3b8; margin-bottom: 10px; }
+    .list-box {
+      min-height: 120px;
+      background: #090e1a;
+      border: 2px dashed #475569;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .pill {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      word-break: break-all;
+    }
+    .tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: #1e293b;
+      color: #fde047;
+      white-space: nowrap;
+    }
+    .btn-handle { background: #f59e0b; color: #1c1917; padding: 8px 12px; }
+    .btn-undo { background: #ef4444; color: #fff; padding: 8px 12px; }
+    .empty { color: #64748b; font-size: 12px; margin: auto; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>Phishing URL &amp; Suspicious Link Analyzer</h1>
+      <p class="sub">Cyber Security Problem-Solving Tool • Hash Set Keyword Lookup + Alert Queue (FIFO) + Action Stack (LIFO)</p>
+    </div>
+
+    <div class="scanner-card">
+      <div class="input-row">
+        <input id="urlInput" type="text" placeholder="Paste link (e.g. http://sbi-kyc-update.xyz/login)" />
+        <button class="btn-scan" onclick="analyzeUrl()">Scan Link</button>
+        <button class="btn-sample" onclick="fillPhishingSample()">Test Phishing URL</button>
+        <button class="btn-clear" onclick="clearScanner()">Clear</button>
+      </div>
+
+      <div id="resultBox" class="result-box">
+        <div class="verdict">Ready to Scan</div>
+        <div style="color:#cbd5e1; font-size:12.5px;">Enter any URL or click "Test Phishing URL" to check protocol, suspicious keywords, IP address, and risky symbols.</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="ds-card">
+        <h2>Flagged Alert Queue (FIFO)</h2>
+        <div class="ds-desc">Suspicious/High-Risk URLs wait in order (FRONT served first).</div>
+        <div id="queueBox" class="list-box"></div>
+        <button class="btn-handle" onclick="handleNextAlert()">Investigate &amp; Block Next (Dequeue)</button>
+      </div>
+
+      <div class="ds-card">
+        <h2>Resolved / Blocked Stack (LIFO)</h2>
+        <div class="ds-desc">Handled links go to TOP; Undo reverses latest action.</div>
+        <div id="stackBox" class="list-box"></div>
+        <button class="btn-undo" onclick="undoLastAction()">Undo Last Action (Pop)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const riskyWords = new Set([
+      "login", "verify", "update", "kyc", "free", "gift", "bonus",
+      "bank", "wallet", "account", "secure", "confirm", "prize", "urgent"
+    ]);
+    const riskyTlds = new Set([".xyz", ".top", ".click", ".gq", ".tk", ".ml", ".ru", ".zip"]);
+
+    let alertQueue = [];
+    let resolvedStack = [];
+
+    function fillPhishingSample() {
+      const samples = [
+        "http://192.168.1.45/bank-verify-login?free=bonus",
+        "http://hdfc-kyc-update.xyz/secure-account",
+        "https://www.wikipedia.org/wiki/Computer_security"
+      ];
+      const current = document.getElementById("urlInput").value.trim();
+      const idx = samples.indexOf(current);
+      document.getElementById("urlInput").value = samples[(idx + 1) % samples.length];
+    }
+
+    function clearScanner() {
+      document.getElementById("urlInput").value = "";
+      const box = document.getElementById("resultBox");
+      box.className = "result-box";
+      box.innerHTML = `<div class="verdict">Ready to Scan</div><div style="color:#cbd5e1; font-size:12.5px;">Enter a URL to analyze risk score and security indicators.</div>`;
+    }
+
+    function analyzeUrl() {
+      const raw = document.getElementById("urlInput").value.trim();
+      const box = document.getElementById("resultBox");
+      if (!raw) {
+        box.className = "result-box warn";
+        box.innerHTML = `<div class="verdict">Input Required</div><div style="font-size:12.5px;">Please enter or paste a URL before scanning.</div>`;
+        return;
+      }
+
+      let score = 0;
+      let reasons = [];
+      const lower = raw.toLowerCase();
+
+      if (lower.startsWith("http://")) {
+        score += 25;
+        reasons.push("Uses unencrypted HTTP instead of HTTPS (+25 risk).");
+      } else if (!lower.startsWith("https://")) {
+        score += 20;
+        reasons.push("Missing standard HTTPS scheme (+20 risk).");
+      }
+
+      if (/https?:\/\/\d{1,3}(\.\d{1,3}){3}/.test(lower)) {
+        score += 35;
+        reasons.push("Uses raw IP address instead of a domain name (+35 risk).");
+      }
+
+      if (raw.includes("@")) {
+        score += 30;
+        reasons.push("Contains '@' symbol which can mask the real destination domain (+30 risk).");
+      }
+
+      if (raw.length > 65) {
+        score += 15;
+        reasons.push("Unusually long URL string (+15 risk).");
+      }
+
+      const hyphenCount = (raw.match(/-/g) || []).length;
+      if (hyphenCount >= 2) {
+        score += 15;
+        reasons.push(`Multiple hyphens (${hyphenCount}) often used in lookalike domains (+15 risk).`);
+      }
+
+      riskyWords.forEach(word => {
+        if (lower.includes(word)) {
+          score += 15;
+          reasons.push(`Matched risky phishing keyword "${word}" in Hash Set (+15 risk).`);
+        }
+      });
+
+      riskyTlds.forEach(tld => {
+        if (lower.includes(tld)) {
+          score += 20;
+          reasons.push(`Uses high-abuse TLD "${tld}" (+20 risk).`);
+        }
+      });
+
+      let levelClass = "safe";
+      let label = `SAFE LINK (Risk Score: ${score}/100)`;
+      if (score >= 50) {
+        levelClass = "high";
+        label = `HIGH RISK PHISHING ALERT (Risk Score: ${score}/100)`;
+      } else if (score >= 20) {
+        levelClass = "warn";
+        label = `SUSPICIOUS LINK (Risk Score: ${score}/100)`;
+      }
+
+      if (reasons.length === 0) {
+        reasons.push("No common phishing patterns, risky keywords, or insecure indicators detected.");
+      }
+
+      box.className = `result-box ${levelClass}`;
+      box.innerHTML = `
+        <div class="verdict">${label}</div>
+        <div style="font-size:12px; color:#94a3b8;">Target: ${raw}</div>
+        <ul class="reasons">${reasons.map(r => `<li>${r}</li>`).join("")}</ul>
+      `;
+
+      if (score >= 20) {
+        alertQueue.push({ url: raw, score });
+        renderQueue();
+      }
+    }
+
+    function renderQueue() {
+      const qBox = document.getElementById("queueBox");
+      qBox.innerHTML = "";
+      if (alertQueue.length === 0) {
+        qBox.innerHTML = `<div class="empty">No pending alerts in Queue (FIFO).</div>`;
+        return;
+      }
+      alertQueue.forEach((item, idx) => {
+        const div = document.createElement("div");
+        div.className = "pill";
+        const badge = idx === 0 ? "FRONT (NEXT)" : `POS #${idx + 1}`;
+        div.innerHTML = `<span>${item.url} <b>[${item.score}]</b></span><span class="tag">${badge}</span>`;
+        qBox.appendChild(div);
+      });
+    }
+
+    function renderStack() {
+      const sBox = document.getElementById("stackBox");
+      sBox.innerHTML = "";
+      if (resolvedStack.length === 0) {
+        sBox.innerHTML = `<div class="empty">Resolved Stack (LIFO) is empty.</div>`;
+        return;
+      }
+      resolvedStack.forEach((item, idx) => {
+        const div = document.createElement("div");
+        div.className = "pill";
+        const badge = idx === resolvedStack.length - 1 ? "TOP (LATEST)" : "HISTORY";
+        div.innerHTML = `<span>${item.url} <b>[${item.score}]</b></span><span class="tag">${badge}</span>`;
+        sBox.appendChild(div);
+      });
+    }
+
+    function handleNextAlert() {
+      if (alertQueue.length === 0) {
+        alert("Alert Queue is empty!");
+        return;
+      }
+      const handled = alertQueue.shift();
+      resolvedStack.push(handled);
+      renderQueue();
+      renderStack();
+    }
+
+    function undoLastAction() {
+      if (resolvedStack.length === 0) {
+        alert("Resolved Stack is empty—nothing to Undo!");
+        return;
+      }
+      const reverted = resolvedStack.pop();
+      alertQueue.unshift(reverted);
+      renderQueue();
+      renderStack();
+    }
+
+    renderQueue();
+    renderStack();
+  </script>
+</body>
+</html>
